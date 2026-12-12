@@ -54,35 +54,122 @@
     link.addEventListener("click", closeMenu);
   });
 
-  // Subtle Depth Parallax on Hero Stage (Desktop pointer devices)
+  // Scroll Progress Hairline
+  const scrollProgressEl = document.getElementById("scrollProgress");
+
+  function updateScrollProgress(scrollTop) {
+    if (!scrollProgressEl) return;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+    scrollProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    scrollProgressEl.style.opacity = scrollTop > 24 ? "1" : "0";
+  }
+
+  // Smooth Inertia Scrolling (Lenis with native fallback)
+  let lenis = null;
+  const glideEase = (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t));
+
+  if (!prefersReducedMotion && typeof window.Lenis === "function") {
+    lenis = new window.Lenis({
+      duration: 1.25,
+      easing: glideEase,
+      smoothWheel: true,
+      wheelMultiplier: 0.85,
+      touchMultiplier: 1.2,
+    });
+
+    function lenisRaf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(lenisRaf);
+    }
+
+    requestAnimationFrame(lenisRaf);
+
+    lenis.on("scroll", ({ scroll }) => {
+      updateScrollProgress(scroll);
+    });
+  } else {
+    window.addEventListener(
+      "scroll",
+      () => updateScrollProgress(window.scrollY),
+      { passive: true }
+    );
+  }
+
+  updateScrollProgress(window.scrollY);
+
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const href = anchor.getAttribute("href");
+      if (!href || href === "#") return;
+      const target = document.querySelector(href);
+      if (!target) return;
+
+      closeMenu();
+      if (href === "#home") setActiveNav("");
+
+      if (lenis) {
+        e.preventDefault();
+        lenis.scrollTo(target, {
+          offset: href === "#home" ? 0 : -72,
+          duration: 1.25,
+          easing: glideEase,
+        });
+      }
+    });
+  });
+
+  // Depth Parallax on Hero Stage (scroll-linked on all devices + pointer on desktop)
+  const heroSection = document.getElementById("home");
   const heroStage = document.getElementById("heroStage");
   const parallaxLayers = heroStage ? [...heroStage.querySelectorAll("[data-parallax]")] : [];
 
-  if (heroStage && parallaxLayers.length && !prefersReducedMotion && window.matchMedia("(pointer: fine)").matches) {
+  if (heroStage && parallaxLayers.length && !prefersReducedMotion) {
+    let pointerNx = 0;
+    let pointerNy = 0;
     let rafId = 0;
 
-    heroStage.addEventListener("pointermove", (e) => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const rect = heroStage.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    function updateParallax() {
+      rafId = 0;
+      const heroHeight = heroSection ? heroSection.offsetHeight : 600;
+      const currentScroll = lenis ? lenis.scroll : window.scrollY;
+      const clampedScroll = Math.max(0, Math.min(currentScroll, heroHeight));
 
-        parallaxLayers.forEach((el) => {
-          const factor = Number(el.getAttribute("data-parallax") || 0);
-          const dx = (nx * factor * 18).toFixed(2);
-          const dy = (ny * factor * 12).toFixed(2);
-          el.style.translate = `${dx}px ${dy}px`;
-        });
-      });
-    });
-
-    heroStage.addEventListener("pointerleave", () => {
-      if (rafId) cancelAnimationFrame(rafId);
       parallaxLayers.forEach((el) => {
-        el.style.translate = "0px 0px";
+        const factor = Number(el.getAttribute("data-parallax") || 0);
+        const pointerDx = pointerNx * factor * 18;
+        const pointerDy = pointerNy * factor * 12;
+        const scrollDy = clampedScroll * factor * 0.45;
+        el.style.translate = `${pointerDx.toFixed(2)}px ${(pointerDy + scrollDy).toFixed(2)}px`;
       });
-    });
+    }
+
+    function scheduleParallax() {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateParallax);
+      }
+    }
+
+    if (lenis) {
+      lenis.on("scroll", scheduleParallax);
+    } else {
+      window.addEventListener("scroll", scheduleParallax, { passive: true });
+    }
+
+    if (window.matchMedia("(pointer: fine)").matches) {
+      heroStage.addEventListener("pointermove", (e) => {
+        const rect = heroStage.getBoundingClientRect();
+        pointerNx = (e.clientX - rect.left) / rect.width - 0.5;
+        pointerNy = (e.clientY - rect.top) / rect.height - 0.5;
+        scheduleParallax();
+      });
+
+      heroStage.addEventListener("pointerleave", () => {
+        pointerNx = 0;
+        pointerNy = 0;
+        scheduleParallax();
+      });
+    }
   }
 
   // Scroll Reveal
@@ -101,27 +188,29 @@
           revealObserver.unobserve(el);
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -20px 0px" }
     );
 
     revealEls.forEach((el) => {
       const container = el.closest("section, footer");
       const siblings = container ? [...container.querySelectorAll("[data-reveal]")] : [];
       const idx = Math.max(0, siblings.indexOf(el));
-      el.setAttribute("data-reveal-delay", String(Math.min(idx * 55, 200)));
+      el.setAttribute("data-reveal-delay", String(Math.min(idx * 80, 240)));
       revealObserver.observe(el);
     });
   }
 
   // Active Nav Link
   const navLinks = [...document.querySelectorAll("header nav a.nav-link[href^='#']")];
-  const trackedTargets = navLinks
-    .map((a) => document.querySelector(a.getAttribute("href")))
-    .filter(Boolean);
+  const homeEl = document.getElementById("home");
+  const trackedTargets = [
+    ...(homeEl ? [homeEl] : []),
+    ...navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean),
+  ];
 
   function setActiveNav(id) {
     navLinks.forEach((link) => {
-      if (link.getAttribute("href") === `#${id}`) {
+      if (id && link.getAttribute("href") === `#${id}`) {
         link.setAttribute("aria-current", "page");
       } else {
         link.removeAttribute("aria-current");
@@ -133,9 +222,8 @@
     const navObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.target.id) {
-            setActiveNav(entry.target.id);
-          }
+          if (!entry.isIntersecting || !entry.target.id) return;
+          setActiveNav(entry.target.id === "home" ? "" : entry.target.id);
         });
       },
       { rootMargin: "-25% 0px -60% 0px" }
