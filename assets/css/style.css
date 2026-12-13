@@ -1,5 +1,48 @@
 /* Editorial Poster Portfolio styles — zero build step */
 
+/* Intro Signature Splash */
+.intro-splash {
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.intro-splash.is-done {
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+}
+
+.sig-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sigDraw 1.25s cubic-bezier(0.37, 0, 0.23, 1) 0.12s forwards;
+}
+
+.sig-dot {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: sigDot 0.22s ease 1.28s forwards;
+}
+
+@keyframes sigDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sigDot {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   scrollbar-width: thin;
@@ -50,6 +93,10 @@ html.lenis-smooth {
 section[id],
 footer[id] {
   scroll-margin-top: 5rem;
+}
+
+main {
+  overflow-x: clip;
 }
 
 img {
@@ -121,6 +168,168 @@ img::selection {
   transform: scaleX(0.45);
 }
 
+/* Contact Editorial Email Centerpiece */
+.contact-email-link {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 4px;
+}
+
+.contact-email-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: currentColor;
+  opacity: 0.35;
+  transform: scaleX(0.28);
+  transform-origin: left;
+  transition:
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.4s ease;
+}
+
+.contact-email-link:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Editorial Expanding Invert Service Cards */
+.service-card {
+  transition:
+    flex-grow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
+}
+
+.service-card .service-desc,
+.service-card .service-meta,
+.service-card .service-foot {
+  transition: color 0.35s ease, border-color 0.35s ease;
+}
+
+@media (min-width: 768px) {
+  .service-strip .service-card {
+    flex: 1 1 0%;
+    min-height: 330px;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .service-extras {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+    overflow: hidden;
+    transition:
+      max-height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.4s ease,
+      margin-top 0.45s ease;
+  }
+
+  .service-strip:hover .service-card {
+    flex-grow: 0.82;
+  }
+
+  .service-strip .service-card:hover {
+    flex-grow: 1.55;
+    transform: none;
+  }
+
+  .service-strip .service-card:hover .service-extras {
+    max-height: 140px;
+    opacity: 1;
+    margin-top: 1.25rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .service-card:hover {
+    transform: translateY(-6px);
+    background-color: #141413;
+    border-color: #141413;
+    color: #f8f7f4;
+  }
+
+  .service-card:hover .service-desc {
+    color: rgba(248, 247, 244, 0.78);
+  }
+
+  .service-card:hover .service-meta {
+    color: rgba(248, 247, 244, 0.58);
+  }
+
+  .service-card:hover .service-foot {
+    border-color: rgba(248, 247, 244, 0.16);
+  }
+
+  .dark .service-card:hover {
+    background-color: #f2f1ed;
+    border-color: #f2f1ed;
+    color: #0c0c0d;
+  }
+
+  .dark .service-card:hover .service-desc {
+    color: rgba(12, 12, 13, 0.76);
+  }
+
+  .dark .service-card:hover .service-meta {
+    color: rgba(12, 12, 13, 0.56);
+  }
+
+  .dark .service-card:hover .service-foot {
+    border-color: rgba(12, 12, 13, 0.14);
+  }
+}
+
+/* Minimal Editorial Timeline & Interactive Skill Rows */
+.timeline-dot {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.skill-row {
+  transition: background-color 0.3s ease;
+}
+
+.skill-row .skill-label,
+.skill-row .skill-value {
+  transition:
+    color 0.3s ease,
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .timeline-item:hover .timeline-dot {
+    transform: scale(1.28);
+  }
+
+  .skill-row:hover {
+    background-color: rgba(20, 20, 19, 0.035);
+  }
+
+  .dark .skill-row:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+
+  .skill-row:hover .skill-label,
+  .skill-row:hover .skill-value {
+    transform: translateX(6px);
+  }
+
+  .skill-row:hover .skill-label {
+    color: #141413;
+  }
+
+  .dark .skill-row:hover .skill-label {
+    color: #f2f1ed;
+  }
+}
+
 /* Minimal Hairline Scroll Indicator */
 .scroll-line {
   position: relative;
@@ -156,15 +365,79 @@ img::selection {
   }
 }
 
+/* Arc / Fan Exhibition Gallery */
+.arc-stage {
+  touch-action: pan-y;
+}
+
+.arc-card {
+  position: absolute;
+  top: 1.5rem;
+  left: 50%;
+  will-change: transform, opacity;
+  transition: box-shadow 0.4s ease;
+}
+
+.arc-card[data-pos="0"] {
+  z-index: 30;
+  opacity: 1;
+}
+
+.arc-card[data-pos="-1"],
+.arc-card[data-pos="1"] {
+  z-index: 20;
+  opacity: 0.84;
+}
+
+.arc-card[data-pos="-2"],
+.arc-card[data-pos="2"] {
+  z-index: 10;
+  opacity: 0.52;
+}
+
+.project-step {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.project-step::before {
+  content: "";
+  width: 100%;
+  height: 1.5px;
+  background-color: #dfddd6;
+  transition: background-color 0.3s ease, height 0.3s ease;
+}
+
+.dark .project-step::before {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.project-step[aria-selected="true"]::before {
+  height: 2px;
+  background-color: #141413;
+}
+
+.dark .project-step[aria-selected="true"]::before {
+  background-color: #f2f1ed;
+}
+
 /* Active Nav Link */
 .nav-link[aria-current="page"] {
   color: #141413;
-  border-bottom: 1.5px solid #141413;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.08);
 }
 
 .dark .nav-link[aria-current="page"] {
   color: #f2f1ed;
-  border-bottom: 1.5px solid #f2f1ed;
+  background-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
 }
 
 /* Smooth Editorial Scroll Reveal */
@@ -190,7 +463,8 @@ img::selection {
 
   a,
   button,
-  [role="button"] {
+  [role="button"],
+  .arc-card:not([data-pos="0"]) {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.5L19 12.2L12.3 13.8L9.1 20L5 3.5Z' fill='%23F8F7F4' stroke='%23141413' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%23141413'/%3E%3C/svg%3E") 5 3, pointer;
   }
 
@@ -201,7 +475,8 @@ img::selection {
 
   .dark a,
   .dark button,
-  .dark [role="button"] {
+  .dark [role="button"],
+  .dark .arc-card:not([data-pos="0"]) {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.5L19 12.2L12.3 13.8L9.1 20L5 3.5Z' fill='%230C0C0D' stroke='%23F2F1ED' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='2.2' fill='%23F2F1ED'/%3E%3C/svg%3E") 5 3, pointer;
   }
 }
@@ -226,4 +501,26 @@ img::selection {
     opacity: 1 !important;
     transform: none !important;
   }
+
+  .arc-card {
+    transition: none !important;
+  }
+
+  .intro-splash {
+    display: none !important;
+  }
+
+  .about-word {
+    opacity: 1 !important;
+  }
+}
+
+/* Scroll-Linked Manifesto Highlight */
+.about-word {
+  opacity: 0.22;
+  transition: opacity 0.35s ease;
+}
+
+.about-word.is-lit {
+  opacity: 1;
 }

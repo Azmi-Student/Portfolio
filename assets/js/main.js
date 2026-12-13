@@ -8,6 +8,28 @@
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Intro Signature Splash
+  const introSplash = document.getElementById("introSplash");
+  if (introSplash) {
+    if (prefersReducedMotion) {
+      introSplash.remove();
+    } else {
+      let dismissed = false;
+      document.documentElement.style.overflow = "hidden";
+
+      function dismissSplash() {
+        if (dismissed) return;
+        dismissed = true;
+        introSplash.classList.add("is-done");
+        document.documentElement.style.overflow = "";
+        setTimeout(() => introSplash.remove(), 680);
+      }
+
+      setTimeout(dismissSplash, 1600);
+      introSplash.addEventListener("pointerdown", dismissSplash, { once: true });
+    }
+  }
+
   // Dynamic Year
   const yearEl = document.getElementById("y");
   if (yearEl) {
@@ -232,25 +254,339 @@
     trackedTargets.forEach((el) => navObserver.observe(el));
   }
 
-  // Copy Email
-  document.querySelectorAll("[data-copy-email]").forEach((btn) => {
-    const labelEl = btn.querySelector(".copy-label");
-    const defaultLabel = labelEl ? labelEl.textContent : "";
+  // Scroll-Linked Word Highlight in #aboutLead
+  const aboutLead = document.getElementById("aboutLead");
+  if (aboutLead) {
+    const words = aboutLead.textContent.trim().split(/\s+/).filter(Boolean);
+    aboutLead.textContent = "";
+    const wordSpans = words.map((word, idx) => {
+      const span = document.createElement("span");
+      span.className = "about-word";
+      span.textContent = word;
+      aboutLead.appendChild(span);
+      if (idx < words.length - 1) {
+        aboutLead.appendChild(document.createTextNode(" "));
+      }
+      return span;
+    });
 
-    btn.addEventListener("click", async () => {
-      const email = btn.getAttribute("data-copy-email");
-      if (!email || !labelEl) return;
+    if (prefersReducedMotion) {
+      wordSpans.forEach((span) => span.classList.add("is-lit"));
+    } else {
+      let aboutRaf = 0;
 
-      try {
-        await navigator.clipboard.writeText(email);
-        labelEl.textContent = "Tersalin";
-      } catch {
-        labelEl.textContent = email;
+      function updateAboutWords() {
+        aboutRaf = 0;
+        const rect = aboutLead.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        const startY = vh * 0.82;
+        const endY = vh * 0.36;
+        const progress = Math.max(0, Math.min(1, (startY - rect.top) / Math.max(1, startY - endY)));
+        const litCount = Math.round(progress * wordSpans.length);
+        wordSpans.forEach((span, idx) => {
+          span.classList.toggle("is-lit", idx < litCount);
+        });
       }
 
-      setTimeout(() => {
-        labelEl.textContent = defaultLabel;
-      }, 1800);
+      function scheduleAboutWords() {
+        if (!aboutRaf) {
+          aboutRaf = requestAnimationFrame(updateAboutWords);
+        }
+      }
+
+      if (lenis) {
+        lenis.on("scroll", scheduleAboutWords);
+      } else {
+        window.addEventListener("scroll", scheduleAboutWords, { passive: true });
+      }
+      window.addEventListener("resize", scheduleAboutWords, { passive: true });
+      updateAboutWords();
+    }
+  }
+
+  // Editorial Count-Up Metrics
+  const countEls = [...document.querySelectorAll("[data-count-to]")];
+  if (countEls.length) {
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      countEls.forEach((el) => {
+        const target = Number(el.getAttribute("data-count-to") || 0);
+        const suffix = el.getAttribute("data-count-suffix") || "";
+        el.textContent = `${target}${suffix}`;
+      });
+    } else {
+      const countObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            countObserver.unobserve(el);
+
+            const target = Number(el.getAttribute("data-count-to") || 0);
+            const suffix = el.getAttribute("data-count-suffix") || "";
+            const duration = 1100;
+            const start = performance.now();
+
+            function step(now) {
+              const t = Math.min(1, (now - start) / duration);
+              const eased = 1 - Math.pow(1 - t, 4);
+              el.textContent = `${Math.round(eased * target)}${suffix}`;
+              if (t < 1) {
+                requestAnimationFrame(step);
+              } else {
+                el.textContent = `${target}${suffix}`;
+              }
+            }
+
+            requestAnimationFrame(step);
+          });
+        },
+        { threshold: 0.4 }
+      );
+
+      countEls.forEach((el) => countObserver.observe(el));
+    }
+  }
+
+  // Arc / Fan Exhibition Gallery (Infinite circular 5-card loop)
+  const arcStage = document.getElementById("arcStage");
+  const projectSteps = [...document.querySelectorAll("#projectSteps .project-step")];
+  const arcTitle = document.getElementById("arcTitle");
+  const arcDesc = document.getElementById("arcDesc");
+
+  if (arcStage) {
+    const projectsSection = document.getElementById("projects");
+    const cards = [...arcStage.querySelectorAll(".arc-card")];
+    const total = cards.length;
+    const AUTO_MS = 4000;
+    let currentPos = 0;
+    let targetPos = null;
+    let lastReportedIdx = -1;
+    let rafId = null;
+    let autoTimer = null;
+    let lastTime = 0;
+    let userStopped = false;
+    let isInView = false;
+
+    function shortestDelta(from, to) {
+      let d = ((to - from) % total + total) % total;
+      if (d > total / 2) d -= total;
+      return d;
+    }
+
+    function getNearestIdx() {
+      return ((Math.round(currentPos) % total) + total) % total;
+    }
+
+    function renderArc() {
+      if (!total) return;
+      const mobile = window.innerWidth < 640;
+      const cardW = cards[0].offsetWidth || (mobile ? 270 : 380);
+      const stepX = cardW * (mobile ? 0.9 : 0.95);
+      const yCoeff = mobile ? 24 : 32;
+
+      cards.forEach((card, idx) => {
+        const diff = shortestDelta(currentPos, idx);
+        const absDiff = Math.abs(diff);
+
+        const x = diff * stepX;
+        const y = yCoeff * diff * diff;
+        const rot = diff * (mobile ? 7 : 8);
+        const scale = Math.max(0.84, 1 - absDiff * 0.06);
+        const opacity =
+          absDiff <= 1.8
+            ? 1 - absDiff * 0.16
+            : Math.max(0, 0.712 * (1 - (absDiff - 1.8) / 0.65));
+
+        card.dataset.pos = String(Math.max(-2, Math.min(2, Math.round(diff))));
+        card.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(Math.round(30 - absDiff * 10));
+      });
+
+      const nearestIdx = getNearestIdx();
+      if (nearestIdx !== lastReportedIdx) {
+        lastReportedIdx = nearestIdx;
+        const activeCard = cards[nearestIdx];
+        if (activeCard) {
+          if (arcTitle) arcTitle.textContent = activeCard.dataset.title || "";
+          if (arcDesc) arcDesc.textContent = activeCard.dataset.desc || "";
+        }
+
+        projectSteps.forEach((step, idx) => {
+          step.setAttribute("aria-selected", String(idx === nearestIdx));
+        });
+      }
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastTime = 0;
+    }
+
+    function tick(now) {
+      const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
+      lastTime = now;
+
+      if (targetPos === null) {
+        stopLoop();
+        return;
+      }
+
+      const d = shortestDelta(currentPos, targetPos);
+      if (prefersReducedMotion || Math.abs(d) < 0.002) {
+        currentPos = targetPos;
+        targetPos = null;
+        renderArc();
+        stopLoop();
+        return;
+      }
+
+      currentPos = ((currentPos + d * (1 - Math.exp(-7 * dt))) % total + total) % total;
+      renderArc();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (rafId || targetPos === null) return;
+      lastTime = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopAuto(permanent) {
+      if (permanent) userStopped = true;
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+
+    function startAuto() {
+      if (prefersReducedMotion || userStopped || !isInView || document.hidden || autoTimer || total < 2) {
+        return;
+      }
+      autoTimer = setInterval(() => {
+        goTo(getNearestIdx() - 1, false);
+      }, AUTO_MS);
+    }
+
+    function goTo(idx, fromUser) {
+      if (!total) return;
+      if (fromUser) stopAuto(true);
+      targetPos = ((idx % total) + total) % total;
+      if (prefersReducedMotion) {
+        currentPos = targetPos;
+        targetPos = null;
+        renderArc();
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    }
+
+    function setActive(idx) {
+      goTo(idx, true);
+    }
+
+    cards.forEach((card, idx) => {
+      card.addEventListener("click", () => {
+        if (didDrag) {
+          didDrag = false;
+          return;
+        }
+        if (idx !== getNearestIdx()) setActive(idx);
+      });
     });
-  });
+
+    projectSteps.forEach((step) => {
+      step.addEventListener("click", () => {
+        setActive(Number(step.dataset.slide || 0));
+      });
+    });
+
+    arcStage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setActive(getNearestIdx() - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setActive(getNearestIdx() + 1);
+      }
+    });
+
+    projectsSection?.addEventListener("pointerdown", () => stopAuto(true), { passive: true });
+
+    // Touch swipe & mouse drag without blocking vertical scroll
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swiping = false;
+    let didDrag = false;
+
+    arcStage.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        swiping = true;
+        didDrag = false;
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "pointerup",
+      (e) => {
+        if (!swiping) return;
+        swiping = false;
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+          didDrag = true;
+          const baseIdx = getNearestIdx();
+          setActive(dx < 0 ? baseIdx + 1 : baseIdx - 1);
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener("pointercancel", () => {
+      swiping = false;
+    });
+
+    window.addEventListener("resize", () => renderArc(), { passive: true });
+    renderArc();
+
+    const observeTarget = projectsSection || arcStage;
+    if ("IntersectionObserver" in window && observeTarget) {
+      const autoObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            isInView = entry.isIntersecting;
+            if (isInView) {
+              startAuto();
+            } else {
+              stopAuto(false);
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      autoObserver.observe(observeTarget);
+    } else {
+      isInView = true;
+      startAuto();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopAuto(false);
+      } else {
+        startAuto();
+      }
+    });
+  }
+
 })();
