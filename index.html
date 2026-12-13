@@ -9,14 +9,21 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141413'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23F8F7F4' font-family='Georgia,serif' font-size='38'%3EA%3C/text%3E%3C/svg%3E" />
   <meta name="description"
     content="Portfolio Muhamad Azmi — Pengembangan aplikasi web fullstack, aplikasi mobile (Flutter), dan integrasi AI (Python)." />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="Muhamad Azmi" />
+  <link rel="canonical" href="https://imza.web.id/" />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Muhamad Azmi" />
+  <meta property="og:locale" content="id_ID" />
   <meta property="og:title" content="Muhamad Azmi — Fullstack, Mobile &amp; AI" />
   <meta property="og:description"
     content="Portfolio Muhamad Azmi — Web Fullstack, Mobile (Flutter), dan integrasi AI (Python)." />
-  <meta property="og:url" content="https://imza.web.id" />
+  <meta property="og:url" content="https://imza.web.id/" />
+  <meta property="og:image" content="https://imza.web.id/assets/images/azmi.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Muhamad Azmi — Fullstack, Mobile &amp; AI" />
   <meta name="twitter:description" content="Web Fullstack, Mobile (Flutter), dan AI (Python)." />
+  <meta name="twitter:image" content="https://imza.web.id/assets/images/azmi.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -142,7 +149,7 @@
               class="pointer-events-none select-none absolute inset-x-0 bottom-[140px] sm:bottom-[170px] md:bottom-[min(28vh,230px)] z-10 flex justify-center">
               <h1
                 class="hero-word font-serif text-[clamp(7.25rem,31vw,23rem)] leading-[0.78] tracking-[0.06em] md:tracking-[0.04em] text-[#141413] dark:text-[#F2F1ED]">
-                AZMI
+                <span class="sr-only">Muhamad </span>AZMI
               </h1>
             </div>
 
@@ -595,28 +602,50 @@
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Muhamad Azmi",
-      "jobTitle": "Fullstack, Mobile & AI Developer",
-      "url": "https://imza.web.id",
-      "sameAs": [
-        "https://github.com/Azmi-Student",
-        "https://www.linkedin.com/in/muhamad-azmi-453658370/"
-      ],
-      "knowsAbout": [
-        "Fullstack Web Development",
-        "JavaScript",
-        "Next.js",
-        "Laravel",
-        "PHP",
-        "Flutter",
-        "Dart",
-        "Python",
-        "Artificial Intelligence",
-        "MySQL",
-        "PostgreSQL",
-        "Supabase",
-        "Prisma"
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://imza.web.id/#person",
+          "name": "Muhamad Azmi",
+          "alternateName": "Azmi",
+          "jobTitle": "Fullstack, Mobile & AI Developer",
+          "url": "https://imza.web.id/",
+          "image": "https://imza.web.id/assets/images/azmi.png",
+          "worksFor": {
+            "@type": "Organization",
+            "name": "PT Nawatara Tech"
+          },
+          "sameAs": [
+            "https://github.com/Azmi-Student",
+            "https://www.linkedin.com/in/muhamad-azmi-453658370/"
+          ],
+          "knowsAbout": [
+            "Fullstack Web Development",
+            "JavaScript",
+            "Next.js",
+            "Laravel",
+            "PHP",
+            "Flutter",
+            "Dart",
+            "Python",
+            "Artificial Intelligence",
+            "n8n",
+            "MySQL",
+            "PostgreSQL",
+            "Supabase",
+            "Prisma"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://imza.web.id/#website",
+          "name": "Muhamad Azmi",
+          "url": "https://imza.web.id/",
+          "inLanguage": "id",
+          "publisher": {
+            "@id": "https://imza.web.id/#person"
+          }
+        }
       ]
     }
   </script>
